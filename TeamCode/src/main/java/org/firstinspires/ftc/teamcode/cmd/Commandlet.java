@@ -23,7 +23,7 @@ Static class containing commonly used commands
 @Config
 public class Commandlet {
     private static final Ashwing robot = Ashwing.get();
-    public static long TRANSFER_DELAY = 2400;
+    public static long TRANSFER_DELAY = 3000;
 
     public static Command If(Command toRunTrue, Command toRunFalse, BooleanSupplier b) {
         return new ConditionalCommand(toRunTrue, toRunFalse, b);
@@ -59,14 +59,18 @@ public class Commandlet {
 
     public static Command shootTeleOp() {
         return new SequentialCommandGroup(
-                run(() -> robot.shooter.setVelocity(RobotConstants.ShooterTuning.TELEOP_VELOCITY_TICKS)),
+                new SetShooter(
+                        RobotConstants.ShooterTuning.TELEOP_NECTAR_VELOCITY_TICKS,
+                        RobotConstants.ShooterTuning.TELEOP_POLLEN_VELOCITY_TICKS),
                 run(() -> robot.intake.openLatch()),
-                waitFor(800),
+                waitFor((long) RobotConstants.IntakeTuning.INTAKE_LATCH_DELAY),
                 intakeSet(Intake.Mode.SLOW_INGEST),
+                startTransfer(),
                 waitFor(TRANSFER_DELAY),
                 intakeSet(Intake.Mode.OFF),
                 // turn off after doing everything
                 run(() -> Ashwing.get().shooter.setIdle()),
+                stopTransfer(),
                 waitFor(200),
                 run(() -> robot.intake.closeLatch())
         );
@@ -82,11 +86,13 @@ public class Commandlet {
                 ),
                 // run the intake
                 new ParallelCommandGroup(
-                    intakeSet(Intake.Mode.INGEST),
+                    intakeSet(Intake.Mode.SLOW_INGEST),
+                    startTransfer(),
                     waitFor(transfer_delay)
                 ),
                 // turn off after doing everything
                 run(() -> Ashwing.get().shooter.setIdle()),
+                stopTransfer(),
                 intakeSet(Intake.Mode.OFF),
                 run(() -> robot.intake.closeLatch())
         );
@@ -95,7 +101,6 @@ public class Commandlet {
     public static Command shootFar(long transfer_delay) {
         // TODO: use distance sensors to gauge success
         return new SequentialCommandGroup(
-                run(() -> RobotConstants.IntakeTuning.INGEST_MOTOR_SPEED = 0.8),
                 new ParallelCommandGroup(
                         // open the latch
                         waitFor((long) RobotConstants.IntakeTuning.INTAKE_LATCH_DELAY),
@@ -103,15 +108,30 @@ public class Commandlet {
                 ),
                 // run the intake
                 new ParallelCommandGroup(
-                        intakeSet(Intake.Mode.INGEST),
+                        intakeSet(Intake.Mode.SLOW_INGEST),
+                        startTransfer(),
                         waitFor(transfer_delay)
                 ),
                 // turn off after doing everything
                 run(() -> Ashwing.get().shooter.setIdle()),
+                stopTransfer(),
                 intakeSet(Intake.Mode.OFF),
-                run(() -> robot.intake.closeLatch()),
-                run(() -> RobotConstants.IntakeTuning.INGEST_MOTOR_SPEED = 1)
+                run(() -> robot.intake.closeLatch())
         );
+    }
+
+    private static Command startTransfer() {
+        return run(() -> {
+            robot.shooterLeftServo.set(1.0);
+            robot.shooterRightServo.set(1.0);
+        });
+    }
+
+    private static Command stopTransfer() {
+        return run(() -> {
+            robot.shooterLeftServo.set(0.0);
+            robot.shooterRightServo.set(0.0);
+        });
     }
 
     public static Command fork(Command a, Command b) {

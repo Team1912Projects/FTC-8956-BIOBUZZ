@@ -5,8 +5,6 @@ import static org.firstinspires.ftc.teamcode.RobotConstants.ShooterTuning.*;
 import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.robotcore.util.Range;
 import com.seattlesolvers.solverslib.command.SubsystemBase;
-import com.seattlesolvers.solverslib.controller.PIDFController;
-import com.seattlesolvers.solverslib.util.InterpLUT;
 
 import org.firstinspires.ftc.teamcode.robot.Ashwing;
 import org.firstinspires.ftc.teamcode.utilities.RunningAverageFilter;
@@ -21,31 +19,17 @@ public class Shooter extends SubsystemBase {
     }
 
     public static Mode mode = Mode.RAW;
-    private final RunningAverageFilter velFilter = new RunningAverageFilter(VELOCITY_FILTER_SAMPLES);
+    public static double targetNectarVelocityTicks = 0.0;
+    public static double targetPollenVelocityTicks = 0.0;
+    public static double targetNectarRawPower = 0.0;
+    public static double targetPollenRawPower = 0.0;
+    public static double currentNectarVelocity = 0.0;
+    public static double currentPollenVelocity = 0.0;
 
-    public static double targetVelocityTicks = 0.0;
-    public static double targetRawPower = 0.0;
-    public static double currentVelo = 0;
-
-    private final PIDFController flywheelVelocityPID = new PIDFController(kP, kI, kD, 0);
+    private final RunningAverageFilter nectarVelocityFilter = new RunningAverageFilter(VELOCITY_FILTER_SAMPLES);
+    private final RunningAverageFilter pollenVelocityFilter = new RunningAverageFilter(VELOCITY_FILTER_SAMPLES);
     private final Ashwing robot = Ashwing.get();
-
     private final SubsystemLooptimeAverager averager = new SubsystemLooptimeAverager();
-
-    private final InterpLUT distanceVelocityLookup = new InterpLUT();
-    private final boolean velocityLookupReady;
-
-    public Shooter() {
-        velocityLookupReady = DISTANCE_VELOCITY_POINTS.length >= 2;
-        if (velocityLookupReady) {
-            for (double[] point : DISTANCE_VELOCITY_POINTS) {
-                distanceVelocityLookup.add(point[0], point[1]);
-            }
-            distanceVelocityLookup.createLUT();
-        }
-        flywheelVelocityPID.setTolerance(VELOCITY_TOLERANCE);
-    }
-
     public double getAverageLoopMs() {
         return averager.getAvgMs();
     }
@@ -54,13 +38,10 @@ public class Shooter extends SubsystemBase {
     public void periodic() {
         averager.mark();
 
-        if (tuning) {
-            flywheelVelocityPID.setPIDF(kP, kI, kD, 0);
-            flywheelVelocityPID.setTolerance(VELOCITY_TOLERANCE);
-        }
-
-        velFilter.updateValue(robot.shooterLeft.getCorrectedVelocity());
-        currentVelo = velFilter.getFilteredOutput();
+        nectarVelocityFilter.updateValue(robot.shooterNectar.getCorrectedVelocity());
+        pollenVelocityFilter.updateValue(robot.shooterPollen.getCorrectedVelocity());
+        currentNectarVelocity = nectarVelocityFilter.getFilteredOutput();
+        currentPollenVelocity = pollenVelocityFilter.getFilteredOutput();
 
         robot.flightRecorder.addLine("<b>Shooter</b>");
         robot.flightRecorder.addData("Shooter mode", mode);
@@ -87,18 +68,32 @@ public class Shooter extends SubsystemBase {
 
     public Mode getMode() { return mode; }
 
-    public double getOptimalVelocityForDist(double distance_ft) {
-        return velocityLookupReady ? distanceVelocityLookup.get(distance_ft) : 0.0;
+    private double nectarVelocityRegression(double distanceFt) {
+        return 0.0;
     }
 
-    public void setVelocity(double velo) {
+    private double pollenVelocityRegression(double distanceFt) {
+        return 0.0;
+    }
+
+    public void setVelocity(double nectarVelocity, double pollenVelocity) {
         mode = Mode.FIXED;
-        targetVelocityTicks = velo;
+        targetNectarVelocityTicks = nectarVelocity;
+        targetPollenVelocityTicks = pollenVelocity;
     }
 
-    public void setPower(double pow) {
+    public void setVelocity(double velocity) {
+        setVelocity(velocity, velocity);
+    }
+
+    public void setPower(double nectarPower, double pollenPower) {
         mode = Mode.RAW;
-        targetRawPower = pow;
+        targetNectarRawPower = nectarPower;
+        targetPollenRawPower = pollenPower;
+    }
+
+    public void setPower(double power) {
+        setPower(power, power);
     }
 
     public void setIdle() {
@@ -106,67 +101,49 @@ public class Shooter extends SubsystemBase {
     }
 
     private void velocityMode() {
-        double currentVelocity = velFilter.getFilteredOutput();
-        // voltage comp is necessary to prevent the bot from tweaking towards the end of the match
-        double output = calculateVelocityOutput(currentVelocity, targetVelocityTicks);
+        double nectarOutput = calculateVelocityOutput(currentNectarVelocity, targetNectarVelocityTicks);
+        double pollenOutput = calculateVelocityOutput(currentPollenVelocity, targetPollenVelocityTicks);
 
-        Shooter.currentVelo = currentVelocity;
-        robot.shooterLeft.set(output);
-        robot.shooterRight.set(output);
-
-        logData(currentVelocity);
+        robot.shooterNectar.set(nectarOutput);
+        robot.shooterPollen.set(pollenOutput);
+        logData();
     }
 
     private void dynamicMode() {
-        if (!velocityLookupReady) {
-            targetVelocityTicks = 0.0;
-            robot.shooterLeft.set(0.0);
-            robot.shooterRight.set(0.0);
-            robot.flightRecorder.addLine("Shooter interpolation calibration required");
-            return;
-        }
-        // clip to a distance between 1 and 15
         double distanceToGoal = Range.clip(robot.drive.getAimTarget().distance, MIN_SHOT_DISTANCE_FT, MAX_SHOT_DISTANCE_FT);
-        double optimalVelocityForDist = getOptimalVelocityForDist(distanceToGoal) + SHOT_OFFSET;
-        targetVelocityTicks = optimalVelocityForDist;
+        targetNectarVelocityTicks = nectarVelocityRegression(distanceToGoal) + SHOT_OFFSET;
+        targetPollenVelocityTicks = pollenVelocityRegression(distanceToGoal) + SHOT_OFFSET;
 
-        double currentVelocity = velFilter.getFilteredOutput();
+        robot.shooterLeftServo.set(1.0);
+        robot.shooterRightServo.set(1.0);
 
-        double output = calculateVelocityOutput(currentVelocity, optimalVelocityForDist);
-
-        robot.shooterLeft.set(output);
-        robot.shooterRight.set(output);
-
+        robot.shooterNectar.set(calculateVelocityOutput(currentNectarVelocity, targetNectarVelocityTicks));
+        robot.shooterPollen.set(calculateVelocityOutput(currentPollenVelocity, targetPollenVelocityTicks));
         robot.flightRecorder.addData("Target distance (ft)", distanceToGoal);
-        logData(currentVelocity);
+        logData();
     }
 
     private double calculateVelocityOutput(double currentVelocity, double targetVelocity) {
-        double error = targetVelocity - currentVelocity;
-        if (error > BANG_BANG_THRESHOLD_TICKS) {
-            flywheelVelocityPID.reset();
-            return 1.0;
-        }
-
-        return flywheelVelocityPID.calculate(currentVelocity, targetVelocity) * robot.getVoltageFeedforwardConstant()
-                + kV * targetVelocity * robot.getVoltageFeedforwardConstant();
+        return targetVelocity - currentVelocity > BANG_BANG_THRESHOLD_TICKS ? 1.0 : 0.0;
     }
 
     private void rawMode() {
-        robot.shooterLeft.set(targetRawPower);
-        robot.shooterRight.set(targetRawPower);
+        robot.shooterNectar.set(targetNectarRawPower);
+        robot.shooterPollen.set(targetPollenRawPower);
     }
 
-    private void logData(double velo) {
-
+    private void logData() {
         double distanceToGoal = Range.clip(robot.drive.getAimTarget().distance, MIN_SHOT_DISTANCE_FT, MAX_SHOT_DISTANCE_FT);
         robot.flightRecorder.addData("Target distance (ft)", distanceToGoal);
-        robot.flightRecorder.addData("Flywheel target (ticks/s)", targetVelocityTicks);
-        robot.flightRecorder.addData("Flywheel velocity (ticks/s)", velo);
+        robot.flightRecorder.addData("Nectar target (ticks/s)", targetNectarVelocityTicks);
+        robot.flightRecorder.addData("Nectar velocity (ticks/s)", currentNectarVelocity);
+        robot.flightRecorder.addData("Pollen target (ticks/s)", targetPollenVelocityTicks);
+        robot.flightRecorder.addData("Pollen velocity (ticks/s)", currentPollenVelocity);
     }
 
     public boolean isAtTargetVelocity() {
-        return mode != Mode.RAW && (mode != Mode.DYNAMIC || velocityLookupReady)
-                && flywheelVelocityPID.atSetPoint();
+        return mode != Mode.RAW
+                && currentNectarVelocity >= targetNectarVelocityTicks - BANG_BANG_THRESHOLD_TICKS
+                && currentPollenVelocity >= targetPollenVelocityTicks - BANG_BANG_THRESHOLD_TICKS;
     }
 }

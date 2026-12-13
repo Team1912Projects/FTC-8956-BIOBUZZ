@@ -21,8 +21,8 @@ public final class RobotConstants {
 
     @Config
     public static class Hardware {
-        public static String SHOOTER_LEFT = "shooterLeft";
-        public static String SHOOTER_RIGHT = "shooterRight";
+        public static String SHOOTER_NECTAR = "shooterNectar";
+        public static String SHOOTER_POLLEN = "shooterPollen";
         public static String TURRET_LEFT = "turret1";
         public static String TURRET_RIGHT = "turret2";
         public static String TURRET_ANALOG_ENCODER = "turretAbs";
@@ -30,8 +30,10 @@ public final class RobotConstants {
         public static String INTAKE_RIGHT = "intake2";
         public static String LATCH = "latch";
         public static String DESCORER = "descorer";
-        public static boolean SHOOTER_LEFT_REVERSED = true;
-        public static boolean SHOOTER_RIGHT_REVERSED = false;
+        public static String CONTINUOUS_LEFT = "cL";
+        public static String CONTINUOUS_RIGHT = "cR";
+        public static boolean SHOOTER_NECTAR_REVERSED = false;
+        public static boolean SHOOTER_POLLEN_REVERSED = true;
         public static boolean TURRET_LEFT_REVERSED = true;
         public static boolean TURRET_RIGHT_REVERSED = true;
         public static boolean INTAKE_LEFT_REVERSED = false;
@@ -41,17 +43,17 @@ public final class RobotConstants {
 
     @Config
     public static class IntakeTuning {
-        public static double SLOW_INGEST_MULTIPLIER = 0.4;
+        public static double SLOW_INGEST_MULTIPLIER = 0.5;
         public static double INTAKE_LATCH_DELAY = 150.0; // milliseconds
         public static double INGEST_MOTOR_SPEED = 1.0;
         public static double DISCARD_MOTOR_SPEED = -1.0;
-        public static double INTAKE_LATCH_OPEN_POSITION = 0.0;
-        public static double INTAKE_LATCH_CLOSE_POSITON = 0.0;
+        public static double INTAKE_LATCH_OPEN_POSITION = 0.55;
+        public static double INTAKE_LATCH_CLOSE_POSITON = 0.93;
     }
 
     @Config
     public static class DescorerTuning {
-        public static double DEPLOY_POSITION = 0.42;
+        public static double DEPLOY_POSITION = 0.57;
         public static double STORE_POSITION = 0.0;
     }
 
@@ -73,28 +75,14 @@ public final class RobotConstants {
 
     @Config
     public static class ShooterTuning {
-        // Rows are {distance in feet, flywheel velocity in ticks/second}, in increasing distance order.
-        // Placeholder velocities: replace with measured values, then reinitialize to rebuild interpolation.
-        public static double[][] DISTANCE_VELOCITY_POINTS = {
-                {0, 0}, {1, 0}, {2, 0}, {3, 0},
-                {4, 0}, {5, 0}, {6, 0}, {7, 0},
-                {8, 0}, {9, 0}, {10, 0}, {11, 0},
-                {12, 0}, {13, 0}, {14, 0}, {15, 0}
-        };
         public static int VELOCITY_FILTER_SAMPLES = 3;
         public static double MIN_SHOT_DISTANCE_FT = 0.0;
         public static double MAX_SHOT_DISTANCE_FT = 15.0;
-        // Enable to apply Dashboard PID/tolerance edits each loop.
-        public static boolean tuning = false;
-        public static double IDLE_POWER = 0.3;
-        public static double TELEOP_VELOCITY_TICKS = 1500.0;
-        public static double kV = 0.00042;
-        public static double kP = 0.005;
-        public static double kI = -0.005;
-        public static double kD = -0.00038;
-        public static double VELOCITY_TOLERANCE = 0.0;
-        // Use full power until the flywheel is this close to target, then let PID finish.
-        public static double BANG_BANG_THRESHOLD_TICKS = 80.0;
+        public static double IDLE_POWER = 0.4;
+        public static double TELEOP_NECTAR_VELOCITY_TICKS = 1500.0;
+        public static double TELEOP_POLLEN_VELOCITY_TICKS = 1500.0;
+        public static double TRANSFER_SPEED = 0.4;
+        public static double BANG_BANG_THRESHOLD_TICKS = 20.0;
         public static double SHOT_OFFSET = 0.0;
     }
 
@@ -110,7 +98,7 @@ public final class RobotConstants {
         public static double GEAR_RATIO = 1; // encoder-shaft rotations per turret rotation
         public static double ENCODER_PPR = 4000.0;
         public static double TURRET_ENCODER_CPR = ENCODER_PPR * GEAR_RATIO; // Configure for the new encoder and gearing.
-        public static double TURRET_MAX_ANGLE = 90; // deg
+        public static double TURRET_MAX_ANGLE = 170; // deg
         public static double TURRET_PID_TOLERANCE = 0.0; //deg
         public static double TURRET_SAFE_ZONE = 170;
     }
@@ -128,7 +116,7 @@ public final class RobotConstants {
         public static double MIN_FEEDFORWARD_VOLTAGE = 9.0;
         public static int BATTERY_FILTER_SAMPLES = 3;
         public static final double IDEAL_VOLTAGE = 12.5;
-        public static double TURRET_ENCODER_OFFSET = 65.5555556; // Original offset plus 180 degrees, normalized.
+        public static double TURRET_ENCODER_OFFSET = 241;
         // Motor whose encoder socket receives the turret's quadrature cable.
         // This selects feedback only; turret motion is driven by the CR servo pair.
         // Change this independently to any configured motor name before initialization.

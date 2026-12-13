@@ -47,14 +47,14 @@ public class Ashwing {
     public static Mode mode = Mode.AUTO;
 
     // hardware (besides dt, managed by pedro)
-    public MotorEx shooterLeft, shooterRight;
+    public MotorEx shooterNectar, shooterPollen;
     public CRServo turretLeft, turretRight;
     // Read only: this motor port supplies quadrature ticks, not turret actuation.
     public DcMotorEx turretQuadratureEncoder;
     public MotorEx intakeLeft, intakeRight;
     public ServoEx latchServo;
     public ServoEx descorerServo;
-
+    public CRServo shooterLeftServo, shooterRightServo;
     // sensors
     public VoltageSensor batterySensor;
     private final BasicFilter batteryFilter = new RunningAverageFilter(BATTERY_FILTER_SAMPLES);
@@ -139,12 +139,12 @@ public class Ashwing {
             lastMeasuredVoltage = batterySensor.getVoltage();
             batteryFilter.updateValue(IDEAL_VOLTAGE / Math.max(lastMeasuredVoltage, MIN_FEEDFORWARD_VOLTAGE));
 
-            shooterLeft = new MotorEx(map, SHOOTER_LEFT);
-            shooterRight = new MotorEx(map, SHOOTER_RIGHT);
-            shooterLeft.setInverted(SHOOTER_LEFT_REVERSED);
-            shooterRight.setInverted(SHOOTER_RIGHT_REVERSED);
-            shooterLeft.setRunMode(Motor.RunMode.RawPower);
-            shooterRight.setRunMode(Motor.RunMode.RawPower);
+            shooterNectar = new MotorEx(map, SHOOTER_NECTAR);
+            shooterPollen = new MotorEx(map, SHOOTER_POLLEN);
+            shooterNectar.setInverted(SHOOTER_NECTAR_REVERSED);
+            shooterPollen.setInverted(SHOOTER_POLLEN_REVERSED);
+            shooterNectar.setRunMode(Motor.RunMode.RawPower);
+            shooterPollen.setRunMode(Motor.RunMode.RawPower);
 
             intakeLeft = new MotorEx(map, INTAKE_LEFT);
             intakeRight = new MotorEx(map, INTAKE_RIGHT);
@@ -156,6 +156,10 @@ public class Ashwing {
             latchServo = new ServoEx(map, LATCH);
             descorerServo = new ServoEx(map, DESCORER);
             descorerServo.setInverted(DESCORER_REVERSED);
+
+            shooterLeftServo = new CRServo(map, CONTINUOUS_LEFT);
+            shooterRightServo = new CRServo(map, CONTINUOUS_RIGHT);
+            shooterRightServo.setInverted(true);
 
             drive = new MecanumDrive(map, pose);
             shooter = new Shooter();

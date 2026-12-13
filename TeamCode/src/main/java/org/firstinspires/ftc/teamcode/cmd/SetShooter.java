@@ -5,17 +5,23 @@ import com.seattlesolvers.solverslib.command.CommandBase;
 import org.firstinspires.ftc.teamcode.robot.Ashwing;
 
 public class SetShooter extends CommandBase {
-    Ashwing robot = Ashwing.get();
-    double targetVelocity = 0.0;
+    private final Ashwing robot = Ashwing.get();
+    private final double nectarTargetVelocity;
+    private final double pollenTargetVelocity;
 
     public SetShooter(double targetVelocity) {
+        this(targetVelocity, targetVelocity);
+    }
+
+    public SetShooter(double nectarTargetVelocity, double pollenTargetVelocity) {
+        this.nectarTargetVelocity = nectarTargetVelocity;
+        this.pollenTargetVelocity = pollenTargetVelocity;
         addRequirements(robot.shooter);
-        this.targetVelocity = targetVelocity;
     }
 
     @Override
     public void initialize() {
-        robot.shooter.setVelocity(targetVelocity);
+        robot.shooter.setVelocity(nectarTargetVelocity, pollenTargetVelocity);
     }
 
     @Override

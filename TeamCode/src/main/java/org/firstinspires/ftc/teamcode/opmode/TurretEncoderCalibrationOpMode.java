@@ -49,7 +49,7 @@ public class TurretEncoderCalibrationOpMode extends OpMode {
         hubs.forEach(LynxModule::clearBulkCache);
         analogEncoder.offset = RobotConstants.Sensors.TURRET_ENCODER_OFFSET;
         telemetry.addData("Encoder voltage (V)", analogEncoder.getVoltage());
-        telemetry.addData("Absolute angle (deg)", analogEncoder.getCurrentPosition());
+        telemetry.addData("Absolute angle (deg)", analogEncoder.getCurrentPositionNoOffset());
         telemetry.addData("Quadrature position (ticks)", quadraturePort.getCurrentPosition());
         telemetry.update();
     }

@@ -7,6 +7,7 @@ import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.canvas.Canvas;
 import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
 import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
+import com.pedropathing.follower.ManualDrive;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -35,6 +36,7 @@ public class SinglePlayerDrive extends OpMode {
     private Command shootCommand;
     private PIDFController headingController;
     private boolean headingLock;
+    private boolean fieldCentric;
 
     @Override
     public void init() {
@@ -50,24 +52,32 @@ public class SinglePlayerDrive extends OpMode {
                 Commandlet.shootTeleOp()
         );
 
-        GamepadEx controls = new GamepadEx(gamepad1);
-        controls.getGamepadButton(GamepadKeys.Button.RIGHT_BUMPER).whenPressed(shootCommand);
-        controls.getGamepadButton(GamepadKeys.Button.SHARE).whenPressed(
-                run(() -> robot.drive.follower.setPose(new Pose(72, 72, 0))));
-        controls.getGamepadButton(GamepadKeys.Button.OPTIONS).whenPressed(run(() -> {
+        GamepadEx driverControls = new GamepadEx(gamepad1);
+        GamepadEx operatorControls = new GamepadEx(gamepad2);
+
+        driverControls.getGamepadButton(GamepadKeys.Button.OPTIONS).whenPressed(run(() -> {
             headingLock = !headingLock;
             headingController.reset();
         }));
-        controls.getGamepadButton(GamepadKeys.Button.DPAD_UP).whenPressed(
+
+        operatorControls.getGamepadButton(GamepadKeys.Button.RIGHT_BUMPER).whenPressed(shootCommand);
+        operatorControls.getGamepadButton(GamepadKeys.Button.SHARE).whenPressed(
+                run(() -> robot.drive.follower.setPose(new Pose(134.0, 7.5335, Math.PI))));
+        operatorControls.getGamepadButton(GamepadKeys.Button.Y).whenPressed(
+                run(() -> fieldCentric = !fieldCentric));
+        operatorControls.getGamepadButton(GamepadKeys.Button.DPAD_UP).whenPressed(
                 run(() -> robot.descorer.setMode(Descorer.Mode.DEPLOY)));
-        controls.getGamepadButton(GamepadKeys.Button.DPAD_DOWN).whenPressed(
+        operatorControls.getGamepadButton(GamepadKeys.Button.DPAD_DOWN).whenPressed(
                 run(() -> robot.descorer.setMode(Descorer.Mode.STORE)));
-        controls.getGamepadButton(GamepadKeys.Button.X)
-               .whenPressed(run(() -> Commandlet.updateIntake(gamepad1.x, gamepad1.b, gamepad1.a, shootCommand.isScheduled()))).whenReleased(run(() -> Commandlet.updateIntake(gamepad1.x, gamepad1.b, gamepad1.a, shootCommand.isScheduled())));
-        controls.getGamepadButton(GamepadKeys.Button.B)
-                .whenPressed(run(() -> Commandlet.updateIntake(gamepad1.x, gamepad1.b, gamepad1.a, shootCommand.isScheduled()))).whenReleased(run(() -> Commandlet.updateIntake(gamepad1.x, gamepad1.b, gamepad1.a, shootCommand.isScheduled())));
-        controls.getGamepadButton(GamepadKeys.Button.A)
-                .whenPressed(run(() -> Commandlet.updateIntake(gamepad1.x, gamepad1.b, gamepad1.a, shootCommand.isScheduled()))).whenReleased(run(() -> Commandlet.updateIntake(gamepad1.x, gamepad1.b, gamepad1.a, shootCommand.isScheduled())));
+        operatorControls.getGamepadButton(GamepadKeys.Button.X)
+                .whenPressed(run(() -> Commandlet.updateIntake(gamepad2.x, gamepad2.b, gamepad2.a, shootCommand.isScheduled())))
+                .whenReleased(run(() -> Commandlet.updateIntake(gamepad2.x, gamepad2.b, gamepad2.a, shootCommand.isScheduled())));
+        operatorControls.getGamepadButton(GamepadKeys.Button.B)
+                .whenPressed(run(() -> Commandlet.updateIntake(gamepad2.x, gamepad2.b, gamepad2.a, shootCommand.isScheduled())))
+                .whenReleased(run(() -> Commandlet.updateIntake(gamepad2.x, gamepad2.b, gamepad2.a, shootCommand.isScheduled())));
+        operatorControls.getGamepadButton(GamepadKeys.Button.A)
+                .whenPressed(run(() -> Commandlet.updateIntake(gamepad2.x, gamepad2.b, gamepad2.a, shootCommand.isScheduled())))
+                .whenReleased(run(() -> Commandlet.updateIntake(gamepad2.x, gamepad2.b, gamepad2.a, shootCommand.isScheduled())));
     }
 
 
@@ -91,13 +101,19 @@ public class SinglePlayerDrive extends OpMode {
 
     @Override
     public void loop() {
-        robot.drive.follower.manual(
-                -gamepad1.left_stick_y * DRIVE_SPEED,
-                -gamepad1.left_stick_x * DRIVE_SPEED,
-                -gamepad1.right_stick_x
-        );
+        double forward = -gamepad1.right_stick_y * DRIVE_SPEED;
+        double strafe = -gamepad1.left_stick_x * DRIVE_SPEED;
+        double turn = -gamepad1.right_stick_x;
+        if (fieldCentric) {
+            // In field-centric mode, forward points toward decreasing Pedro X (toward x = 0).
+            robot.drive.follower.manual(ManualDrive.fieldCentric(
+                    -forward, strafe, turn, robot.drive.getPose().heading()));
+        } else {
+            robot.drive.follower.manual(forward, strafe, turn);
+        }
 
         robot.flightRecorder.addLine("<b>TeleOp</b>");
+        robot.flightRecorder.addData("Drive mode (Y toggles)", fieldCentric ? "Field-centric" : "Robot-centric");
         robot.flightRecorder.addData("Shooting", shootCommand.isScheduled());
         robot.endLoop();
         sendFieldPacket();
