@@ -50,8 +50,8 @@ public class FlowerArm extends SubsystemBase {
         averager.mark();
         double[] position = getPosition(mode);
         pyrogen robot = pyrogen.get();
-        robot.rightServo.set(position[0]);
         robot.leftServo.set(position[1]);
+        robot.rightServo.set(position[0]);
         robot.flightRecorder.addLine("<b>FlowerArm</b>");
         robot.flightRecorder.addData("FlowerArm mode", mode);
         robot.flightRecorder.addData("FlowerArm commanded position", position);

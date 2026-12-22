@@ -25,8 +25,9 @@ import org.firstinspires.ftc.teamcode.robot.pyrogen;
 import org.firstinspires.ftc.teamcode.utilities.RunningAverageFilter;
 import org.firstinspires.ftc.teamcode.utilities.SubsystemLooptimeAverager;
 
+
 @Config
-public class Shooter extends SubsystemBase {
+public class    Shooter extends SubsystemBase {
 
     public enum Mode {
         IDLE,
