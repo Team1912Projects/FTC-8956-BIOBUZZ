@@ -31,29 +31,39 @@ public class RedAutoStart extends CommandOpMode {
         Follower follower = robot.drive.follower;
 
         schedule(new SequentialCommandGroup(
+                Commandlet.run(() -> robot.flowerArm.setMode(FlowerArm.Mode.BLOCK)),
                 Commandlet.run(() -> robot.shooter.setMode(Shooter.Mode.SPINUP)),
                 waitFor(850),
-                Commandlet.run(() -> robot.shooter.setMode(Shooter.Mode.SHOOTING)),
-                waitFor(1500),
-                Commandlet.run(() -> robot.shooter.setMode(Shooter.Mode.IDLE)),
-                Commandlet.run(() -> robot.flowerArm.setMode(FlowerArm.Mode.FLOWER)),
-                Commandlet.intakeSet(Intake.Mode.INGEST),
+                Commandlet.run(()-> robot.shooter.setMode(Shooter.Mode.SHOOTING)),
+                waitFor(3500),
+                Commandlet.run(() ->robot.shooter.setMode(Shooter.Mode.IDLE)),
+                Commandlet.run(() ->robot.intake.setMode(Intake.Mode.INGEST)),
+                Commandlet.run(()->robot.flowerArm.setMode(FlowerArm.Mode.FLOWER)),
+                Commandlet.go(follower, path.goRedF1(), 1),
+                Commandlet.go(follower, path.getRedF1(), 1),
+                Commandlet.go(follower, path.backupRF1(), 1),
+                Commandlet.go(follower,path.finalRF1(), 1),
+                Commandlet.run(()->robot.shooter.setMode(Shooter.Mode.SPINUP)),
+                Commandlet.run(()->robot.flowerArm.setMode(FlowerArm.Mode.BLOCK)),
+                Commandlet.run(()->robot.intake.setMode(Intake.Mode.OFF)),
+                Commandlet.go(follower, path.shootRedF1(), 1),
+                Commandlet.run(()->robot.shooter.setMode(Shooter.Mode.SHOOTING)),
+                waitFor(3500) ,
+                Commandlet.run(()->robot.shooter.setMode(Shooter.Mode.IDLE)),
+                Commandlet.run(()->robot.intake.setMode(Intake.Mode.INGEST)),
+                Commandlet.run(()->robot.flowerArm.setMode(FlowerArm.Mode.FLOWER)),
+                Commandlet.go(follower,path.goRedF2(), 1),
+                Commandlet.go(follower,path.getRedF2(), 1),
+                Commandlet.go(follower,path.backupRF2(), 1),
+                Commandlet.go(follower,path.finalRF2(), 1),
+                Commandlet.run(()->robot.shooter.setMode(Shooter.Mode.SPINUP)),
+                Commandlet.go(follower, path.shootRedF2(), 1),
+                Commandlet.run(()->robot.flowerArm.setMode(FlowerArm.Mode.BLOCK)),
+                Commandlet.run(()->robot.intake.setMode(Intake.Mode.OFF)),
+                Commandlet.run(()->robot.shooter.setMode(Shooter.Mode.SHOOTING)),
+                waitFor(3500),
+                Commandlet.run(()->robot.shooter.setMode(Shooter.Mode.IDLE))
 
-                Commandlet.go(follower, path.goRedF1(), 1.0),
-                Commandlet.go(follower, path.getRedF1(), 1.0),
-                Commandlet.go(follower, path.backupRF1(), 1.0),
-                Commandlet.go(follower, path.finalRF1(), 1.0),
-
-
-                Commandlet.go(follower, path.shootRedF1(), 1.0),
-                Commandlet.intakeSet(Intake.Mode.OFF),
-
-                Commandlet.run(() -> robot.shooter.setMode(Shooter.Mode.SPINUP)),
-                waitFor(850),
-                Commandlet.run(() -> robot.shooter.setMode(Shooter.Mode.SHOOTING))
-
-
-                //Commandlet.go(follower, paths.path3(), 1.0)
         ));
     }
 

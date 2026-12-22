@@ -19,8 +19,9 @@ public class AutoPoses {
     private final Pose blueF1 = poseFactory.of(128.4,94.6,360);
     private final Pose blueF2 = poseFactory.of(94.6,12.4,270);
     private final Pose redCorner = poseFactory.of(9.4,10.2,270);
-    private final Pose backupRedF1 = poseFactory.of(16,46.9,180);
-    private final Pose backupRedF2 = poseFactory.of(46.5,126.1,90);
+    private final Pose backupRedF1 = poseFactory.of(18,46.9,180);
+    private final Pose backupRedF2 = poseFactory.of(46.5,124,90);
+    private final Pose redPark = poseFactory.of(8.5,109.3,90);
     public Pose start() {
         return redrightStart;
     }
@@ -57,6 +58,9 @@ public class AutoPoses {
 
     public Path shootRedF2(){
         return line(redF2, redrightHive).constant(redrightHive);
+    }
+    public Path redPark(){
+        return line(redrightHive,redPark);
     }
 
 
