@@ -8,10 +8,6 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.seattlesolvers.solverslib.command.CommandScheduler;
 
-import org.firstinspires.ftc.teamcode.robot.Ashwing;
-import org.firstinspires.ftc.teamcode.subsystem.Intake;
-import org.firstinspires.ftc.teamcode.subsystem.Shooter;
-
 /** Independent velocity targets for the nectar and pollen shooters. */
 @Config
 @TeleOp(name = "Tune: Shooter Velocity", group = "Tuning")
@@ -20,11 +16,11 @@ public class ShooterTuningOpMode extends OpMode {
     public static double NECTAR_TARGET_VELOCITY = 0.0;
     public static double POLLEN_TARGET_VELOCITY = 0.0;
 
-    private Ashwing robot;
+    private pyrogen robot;
 
     @Override
     public void init() {
-        robot = Ashwing.get().init(Ashwing.Mode.TELEOP, Pose.zero(), hardwareMap,
+        robot = pyrogen.get().init(pyrogen.Mode.TELEOP, Pose.zero(), hardwareMap,
                 new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry()));
         robot.flightRecorder.addLine("<b>Shooter tuning</b>");
         robot.flightRecorder.addLine("Edit NECTAR_TARGET_VELOCITY and POLLEN_TARGET_VELOCITY in FTC Dashboard (ticks/sec).");

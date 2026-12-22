@@ -6,8 +6,8 @@ import com.pedropathing.controllers.Controller;
 import com.pedropathing.math.Matrix;
 import com.pedropathing.math.Vector2D;
 import com.pedropathing.revhub.drivetrains.MecanumConfig;
-import com.pedropathing.revhub.localizers.OctoQuadConfig;
-import com.qualcomm.hardware.digitalchickenlabs.OctoQuad;
+import com.pedropathing.revhub.localizers.PinpointConfig;
+import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 
@@ -21,40 +21,40 @@ public final class RobotConstants {
 
     @Config
     public static class Hardware {
-        public static String SHOOTER_NECTAR = "shooterNectar";
-        public static String SHOOTER_POLLEN = "shooterPollen";
-        public static String TURRET_LEFT = "turret1";
-        public static String TURRET_RIGHT = "turret2";
-        public static String TURRET_ANALOG_ENCODER = "turretAbs";
-        public static String INTAKE_LEFT = "intake1";
-        public static String INTAKE_RIGHT = "intake2";
-        public static String LATCH = "latch";
-        public static String DESCORER = "descorer";
-        public static String CONTINUOUS_LEFT = "cL";
-        public static String CONTINUOUS_RIGHT = "cR";
-        public static boolean SHOOTER_NECTAR_REVERSED = false;
-        public static boolean SHOOTER_POLLEN_REVERSED = true;
-        public static boolean TURRET_LEFT_REVERSED = true;
-        public static boolean TURRET_RIGHT_REVERSED = true;
-        public static boolean INTAKE_LEFT_REVERSED = false;
-        public static boolean INTAKE_RIGHT_REVERSED = true;
-        public static boolean DESCORER_REVERSED = true;
+        public static String SHOOTER = "shooter";
+        public static String KICKER = "kicker";
+        public static String INTAKE = "intake";
+        public static String ARM_LEFT = "rampLeft";
+        public static String ARM_RIGHT = "rampRight";
+
+        public static boolean SHOOTER_REVERSED = true;
+        public static boolean KICKER_REVERSED = false;
+        public static boolean INTAKE_REVERSED = false;
+        public static boolean ARM_LEFT_REVERSED = false;
+        public static boolean ARM_RIGHT_REVERSED = true;
     }
 
     @Config
     public static class IntakeTuning {
-        public static double SLOW_INGEST_MULTIPLIER = 0.5;
-        public static double INTAKE_LATCH_DELAY = 150.0; // milliseconds
+        public static double SLOW_INGEST_MULTIPLIER = 0.4;
         public static double INGEST_MOTOR_SPEED = 1.0;
         public static double DISCARD_MOTOR_SPEED = -1.0;
-        public static double INTAKE_LATCH_OPEN_POSITION = 0.55;
-        public static double INTAKE_LATCH_CLOSE_POSITON = 0.93;
     }
 
     @Config
-    public static class DescorerTuning {
-        public static double DEPLOY_POSITION = 0.57;
-        public static double STORE_POSITION = 0.0;
+    public static class KickerTuning {
+        public static double FEED_MOTOR_SPEED = 1.0;
+        public static double BACK_MOTOR_SPEED = -1.0;
+    }
+
+    @Config
+    public static class FlowerArmTuning {
+        public static final double SERVO_RANGE_DEG = 360.0;
+        public static final double LEFT_START_DEG  = 180.0; //(135+105)
+        public static final double RIGHT_START_DEG =  0.0; //(135-105)
+        public static final double STORE_DEG = 0.0;
+        public static final double FLOWER_DEG = 110.0;
+        public static final double BLOCK_DEG = 70.0;
     }
 
     @Config
@@ -75,15 +75,45 @@ public final class RobotConstants {
 
     @Config
     public static class ShooterTuning {
+        // Rows are {distance in feet, flywheel velocity in ticks/second}, in increasing distance order.
+        // Placeholder velocities: replace with measured values, then reinitialize to rebuild interpolation.
+        public static double[][] DISTANCE_VELOCITY_POINTS = {
+                {0, 0}, {1, 0}, {2, 0}, {3, 0},
+                {4, 0}, {5, 0}, {6, 0}, {7, 0},
+                {8, 0}, {9, 0}, {10, 0}, {11, 0},
+                {12, 0}, {13, 0}, {14, 0}, {15, 0}
+        };
         public static int VELOCITY_FILTER_SAMPLES = 3;
         public static double MIN_SHOT_DISTANCE_FT = 0.0;
         public static double MAX_SHOT_DISTANCE_FT = 15.0;
-        public static double IDLE_POWER = 0.4;
-        public static double TELEOP_NECTAR_VELOCITY_TICKS = 1500.0;
-        public static double TELEOP_POLLEN_VELOCITY_TICKS = 1500.0;
-        public static double TRANSFER_SPEED = 0.4;
-        public static double BANG_BANG_THRESHOLD_TICKS = 20.0;
+        // Enable to apply Dashboard PID/tolerance edits each loop.
+        public static boolean tuning = false;
+        public static double IDLE_POWER = 0.0; // 0.3;
+        public static double TELEOP_VELOCITY_TICKS = 1500.0;
+        public static double kV = 0.00042;
+        public static double kP = 0.005;
+        public static double kI = -0.005;
+        public static double kD = -0.00038;
+        public static double VELOCITY_TOLERANCE = 0.0;
+        // Use full power until the flywheel is this close to target, then let PID finish.
+        public static double BANG_BANG_THRESHOLD_TICKS = 80.0;
         public static double SHOT_OFFSET = 0.0;
+    }
+
+    @Config
+    public static class Aiming {
+        public static double TURRET_OFFSET = -.59;
+        public static double BLUE_UPPER_HIVE_X = 84.0;
+        public static double BLUE_UPPER_HIVE_Y = 88.0;
+        public static double FIELD_MIDLINE = 71.5;
+    }
+
+    @Config
+    public static class Sensors {
+        public static double MIN_FEEDFORWARD_VOLTAGE = 9.0;
+        public static int BATTERY_FILTER_SAMPLES = 3;
+        public static final double IDEAL_VOLTAGE = 12.5;
+        public static double TURRET_ENCODER_OFFSET = 241;
     }
 
     @Config
@@ -101,26 +131,6 @@ public final class RobotConstants {
         public static double TURRET_MAX_ANGLE = 170; // deg
         public static double TURRET_PID_TOLERANCE = 0.0; //deg
         public static double TURRET_SAFE_ZONE = 170;
-    }
-
-    @Config
-    public static class Aiming {
-        public static double TURRET_OFFSET = -.59;
-        public static double BLUE_UPPER_HIVE_X = 84.0;
-        public static double BLUE_UPPER_HIVE_Y = 88.0;
-        public static double FIELD_MIDLINE = 71.5;
-    }
-
-    @Config
-    public static class Sensors {
-        public static double MIN_FEEDFORWARD_VOLTAGE = 9.0;
-        public static int BATTERY_FILTER_SAMPLES = 3;
-        public static final double IDEAL_VOLTAGE = 12.5;
-        public static double TURRET_ENCODER_OFFSET = 241;
-        // Motor whose encoder socket receives the turret's quadrature cable.
-        // This selects feedback only; turret motion is driven by the CR servo pair.
-        // Change this independently to any configured motor name before initialization.
-        public static String TURRET_QUADRATURE_MOTOR_NAME = "frontLeft";
     }
 
     public static class Pedro {
@@ -143,21 +153,15 @@ public final class RobotConstants {
         });
 
         // Run the OctoQuad Custom-pod tuner; replace this block with its calibrated output.
-        public static OctoQuadConfig localizerConfig = new OctoQuadConfig(c -> {
-            c.name.set("octoquad");
-            c.xPodPort.set(1);
-            c.yPodPort.set(0);
-            c.ticksPerUnit.set(863.0);
+        public static PinpointConfig localizerConfig = new PinpointConfig(c -> {
+            c.name.set("pinpoint");
             c.xPodOffset.set(-3.0118110236220472);
             c.yPodOffset.set(-6.535433070866143);
-            c.xPodDirection.set(OctoQuad.EncoderDirection.FORWARD);
-            c.yPodDirection.set(OctoQuad.EncoderDirection.FORWARD);
+            c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
+            c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
             c.globalDistanceUnit.set(DistanceUnit.INCH);
             c.offsetUnits.set(DistanceUnit.INCH);
-            c.i2cRecoveryMode.set(OctoQuad.I2cRecoveryMode.MODE_1_PERIPH_RST_ON_FRAME_ERR);
-            c.headingScalar.set(1.0251925925074825);
         });
-
 
         public static ForesightConfig foresightConfig = new ForesightConfig(
                 c -> {

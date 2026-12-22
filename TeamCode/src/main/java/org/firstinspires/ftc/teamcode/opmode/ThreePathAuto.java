@@ -6,19 +6,19 @@ import com.seattlesolvers.solverslib.command.CommandOpMode;
 import com.seattlesolvers.solverslib.command.SequentialCommandGroup;
 
 import org.firstinspires.ftc.teamcode.auto.Paths;
-import org.firstinspires.ftc.teamcode.cmd.Commandlet;
-import org.firstinspires.ftc.teamcode.robot.Ashwing;
+import org.firstinspires.ftc.teamcode.commands.Commandlet;
+import org.firstinspires.ftc.teamcode.robot.pyrogen;
 
 @Autonomous(name = "Three Path Auto", group = "Auto")
 public class ThreePathAuto extends CommandOpMode {
-    private Ashwing robot;
+    private pyrogen robot;
 
     @Override
     public void initialize() {
         super.reset();
 
         Paths paths = new Paths();
-        robot = Ashwing.get().init(Ashwing.Mode.AUTO, paths.start(), hardwareMap, telemetry);
+        robot = pyrogen.get().init(pyrogen.Mode.AUTO, paths.start(), hardwareMap, telemetry);
         Follower follower = robot.drive.follower;
 
         schedule(new SequentialCommandGroup(

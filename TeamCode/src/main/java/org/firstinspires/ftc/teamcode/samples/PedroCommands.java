@@ -17,8 +17,6 @@ import com.seattlesolvers.solverslib.pedroCommand.TurnToCommand;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 
-import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
-
 /**
  * Shows every constructor of the Pedro commands, run one after another in a SequentialCommandGroup.
  * For a full autonomous, look at PedroAutoSample.

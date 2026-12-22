@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.opmode;
 
 import static org.firstinspires.ftc.teamcode.RobotConstants.TeleOpTuning.*;
-import static org.firstinspires.ftc.teamcode.cmd.Commandlet.run;
+import static org.firstinspires.ftc.teamcode.commands.Commandlet.run;
 
 import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.canvas.Canvas;
@@ -11,9 +11,7 @@ import com.pedropathing.follower.ManualDrive;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
-import com.qualcomm.robotcore.util.Range;
 import com.seattlesolvers.solverslib.command.Command;
-import com.seattlesolvers.solverslib.command.CommandScheduler;
 import com.seattlesolvers.solverslib.command.SequentialCommandGroup;
 import com.seattlesolvers.solverslib.controller.PIDFController;
 import com.seattlesolvers.solverslib.gamepad.GamepadEx;
@@ -21,17 +19,17 @@ import com.seattlesolvers.solverslib.gamepad.GamepadKeys;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.RobotConstants;
-import org.firstinspires.ftc.teamcode.cmd.Commandlet;
-import org.firstinspires.ftc.teamcode.robot.Ashwing;
-import org.firstinspires.ftc.teamcode.subsystem.Descorer;
-import org.firstinspires.ftc.teamcode.subsystem.Intake;
-import org.firstinspires.ftc.teamcode.subsystem.MecanumDrive;
+import org.firstinspires.ftc.teamcode.commands.Commandlet;
+import org.firstinspires.ftc.teamcode.subsystem.FlowerArm;
 import org.firstinspires.ftc.teamcode.subsystem.Turret;
+import org.firstinspires.ftc.teamcode.robot.pyrogen;
+import org.firstinspires.ftc.teamcode.subsystem.MecanumDrive;
+import org.firstinspires.ftc.teamcode.subsystem.Intake;
 
 /** Single-driver controls adapted from DECODE. */
-@TeleOp(name = "TeleOp", group = "Ashwing")
+@TeleOp(name = "TeleOp", group = "Pyrogen")
 public class SinglePlayerDrive extends OpMode {
-    private Ashwing robot;
+    private pyrogen robot;
     private FtcDashboard dashboard;
     private Command shootCommand;
     private PIDFController headingController;
@@ -43,7 +41,7 @@ public class SinglePlayerDrive extends OpMode {
         Pose startingPose = USE_LAST_POSE ? MecanumDrive.lastPose
                 : new Pose(START_X, START_Y, Math.toRadians(START_HEADING_DEG));
         dashboard = FtcDashboard.getInstance();
-        robot = Ashwing.get().init(Ashwing.Mode.TELEOP, startingPose, hardwareMap,
+        robot = pyrogen.get().init(pyrogen.Mode.TELEOP, startingPose, hardwareMap,
                 new MultipleTelemetry(telemetry, dashboard.getTelemetry()));
         headingController = new PIDFController(HEADING_kP, HEADING_kI, HEADING_kD, 0);
         headingLock = false;
@@ -59,25 +57,22 @@ public class SinglePlayerDrive extends OpMode {
             headingLock = !headingLock;
             headingController.reset();
         }));
+        GamepadEx controls = new GamepadEx(gamepad1);
 
-        operatorControls.getGamepadButton(GamepadKeys.Button.RIGHT_BUMPER).whenPressed(shootCommand);
-        operatorControls.getGamepadButton(GamepadKeys.Button.SHARE).whenPressed(
-                run(() -> robot.drive.follower.setPose(new Pose(134.0, 7.5335, Math.PI))));
-        operatorControls.getGamepadButton(GamepadKeys.Button.Y).whenPressed(
-                run(() -> fieldCentric = !fieldCentric));
-        operatorControls.getGamepadButton(GamepadKeys.Button.DPAD_UP).whenPressed(
-                run(() -> robot.descorer.setMode(Descorer.Mode.DEPLOY)));
-        operatorControls.getGamepadButton(GamepadKeys.Button.DPAD_DOWN).whenPressed(
-                run(() -> robot.descorer.setMode(Descorer.Mode.STORE)));
-        operatorControls.getGamepadButton(GamepadKeys.Button.X)
-                .whenPressed(run(() -> Commandlet.updateIntake(gamepad2.x, gamepad2.b, gamepad2.a, shootCommand.isScheduled())))
-                .whenReleased(run(() -> Commandlet.updateIntake(gamepad2.x, gamepad2.b, gamepad2.a, shootCommand.isScheduled())));
-        operatorControls.getGamepadButton(GamepadKeys.Button.B)
-                .whenPressed(run(() -> Commandlet.updateIntake(gamepad2.x, gamepad2.b, gamepad2.a, shootCommand.isScheduled())))
-                .whenReleased(run(() -> Commandlet.updateIntake(gamepad2.x, gamepad2.b, gamepad2.a, shootCommand.isScheduled())));
-        operatorControls.getGamepadButton(GamepadKeys.Button.A)
-                .whenPressed(run(() -> Commandlet.updateIntake(gamepad2.x, gamepad2.b, gamepad2.a, shootCommand.isScheduled())))
-                .whenReleased(run(() -> Commandlet.updateIntake(gamepad2.x, gamepad2.b, gamepad2.a, shootCommand.isScheduled())));
+        controls.getGamepadButton(GamepadKeys.Button.DPAD_DOWN).whenPressed(
+                run(() -> robot.flowerArm.setMode(FlowerArm.Mode.FLOWER)));
+        controls.getGamepadButton(GamepadKeys.Button.DPAD_LEFT).whenPressed(
+                run(() -> robot.flowerArm.setMode(FlowerArm.Mode.BLOCK)));
+        controls.getGamepadButton(GamepadKeys.Button.DPAD_UP).whenPressed(
+                run(() -> robot.flowerArm.setMode(FlowerArm.Mode.STORE)));
+        controls.getGamepadButton(GamepadKeys.Button.X)
+                .whenPressed(run(() -> Commandlet.updateIntake(gamepad1.x, gamepad1.b)));
+        controls.getGamepadButton(GamepadKeys.Button.B)
+                .whenPressed(run(() -> Commandlet.updateIntake(gamepad1.x, gamepad1.b)));
+        controls.getGamepadButton(GamepadKeys.Button.A)
+                .whenPressed(run(() -> Commandlet.updateIntake(gamepad1.x, gamepad1.b)));
+        controls.getGamepadButton(GamepadKeys.Button.Y)
+                .whenPressed(run(() -> robot.drive.autoAim()));
     }
 
 
@@ -86,7 +81,7 @@ public class SinglePlayerDrive extends OpMode {
         robot.hubs.clearCache();
         robot.turretEncoder.offset = RobotConstants.Sensors.TURRET_ENCODER_OFFSET;
         robot.turret.loadAngle(robot.turretEncoder.getCurrentPosition());
-        robot.flightRecorder.addData("Alliance", Ashwing.alliance);
+        robot.flightRecorder.addData("Alliance", pyrogen.alliance);
         robot.flightRecorder.addData("Starting pose", robot.drive.getPose());
         robot.flightRecorder.addData("Turret angle (deg)", Turret.getLastAngle());
         robot.flightRecorder.update();
@@ -121,7 +116,7 @@ public class SinglePlayerDrive extends OpMode {
 
     private void sendFieldPacket() {
         Pose pose = robot.drive.getPose();
-        Pose target = MecanumDrive.selectHiveTarget(pose, Ashwing.alliance);
+        Pose target = MecanumDrive.selectHiveTarget(pose, pyrogen.alliance);
 
         
         // Dashboard's field frame is centered at (0, 0); Pedro's origin is (0, 0)

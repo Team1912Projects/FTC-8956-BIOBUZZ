@@ -6,13 +6,13 @@ import static org.firstinspires.ftc.teamcode.RobotConstants.Sensors.TURRET_ENCOD
 import com.acmerobotics.dashboard.config.Config;
 import com.seattlesolvers.solverslib.command.SubsystemBase;
 import com.seattlesolvers.solverslib.controller.PIDFController;
+import org.firstinspires.ftc.teamcode.robot.pyrogen;
 
-import org.firstinspires.ftc.teamcode.robot.Ashwing;
 import org.firstinspires.ftc.teamcode.utilities.SubsystemLooptimeAverager;
 
 @Config
 public class Turret extends SubsystemBase {
-    private final Ashwing robot = Ashwing.get();
+    private final pyrogen robot = pyrogen.get();
 
     public enum Mode {
         HOMING,

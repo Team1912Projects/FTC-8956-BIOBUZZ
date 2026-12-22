@@ -1,11 +1,13 @@
 package org.firstinspires.ftc.teamcode.subsystem;
 
-import static org.firstinspires.ftc.teamcode.RobotConstants.IntakeTuning.*;
+import static org.firstinspires.ftc.teamcode.RobotConstants.IntakeTuning.DISCARD_MOTOR_SPEED;
+import static org.firstinspires.ftc.teamcode.RobotConstants.IntakeTuning.INGEST_MOTOR_SPEED;
+import static org.firstinspires.ftc.teamcode.RobotConstants.IntakeTuning.SLOW_INGEST_MULTIPLIER;
 
 import com.acmerobotics.dashboard.config.Config;
 import com.seattlesolvers.solverslib.command.SubsystemBase;
 
-import org.firstinspires.ftc.teamcode.robot.Ashwing;
+import org.firstinspires.ftc.teamcode.robot.pyrogen;
 import org.firstinspires.ftc.teamcode.utilities.SubsystemLooptimeAverager;
 
 @Config
@@ -21,12 +23,9 @@ public class Intake extends SubsystemBase {
 
     public static Mode mode = Mode.OFF;
 
-    public static double intakeLatchTargetPos = INTAKE_LATCH_OPEN_POSITION;
-
     private void setMotorPower(double power) {
-        Ashwing robot = Ashwing.get();
-        robot.intakeLeft.set(power);
-        robot.intakeRight.set(power);
+        pyrogen robot = pyrogen.get();
+        robot.intake_motor.set(power);
     }
 
     public void setMode(Mode mode) {
@@ -40,9 +39,7 @@ public class Intake extends SubsystemBase {
     @Override
     public void periodic() {
         averager.mark();
-        Ashwing robot = Ashwing.get();
-        // update latch
-        robot.latchServo.set(intakeLatchTargetPos);
+        pyrogen robot = pyrogen.get();
 
         switch (mode) {
             case INGEST:
@@ -65,13 +62,5 @@ public class Intake extends SubsystemBase {
                 break;
         }
         averager.endMark();
-    }
-
-    public void openLatch() {
-        intakeLatchTargetPos = INTAKE_LATCH_OPEN_POSITION;
-    }
-
-    public void closeLatch() {
-        intakeLatchTargetPos = INTAKE_LATCH_CLOSE_POSITON;
     }
 }

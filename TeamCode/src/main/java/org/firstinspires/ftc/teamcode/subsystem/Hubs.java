@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.subsystem;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-import org.firstinspires.ftc.teamcode.robot.Ashwing;
+import org.firstinspires.ftc.teamcode.robot.pyrogen;
 
 import java.util.List;
 
@@ -13,7 +13,7 @@ public class Hubs {
     double dt = 0;
 
     public Hubs() {
-        modules = Ashwing.get().lynxModules;
+        modules = pyrogen.get().lynxModules;
         timer = new ElapsedTime();
         clearCache();
     }

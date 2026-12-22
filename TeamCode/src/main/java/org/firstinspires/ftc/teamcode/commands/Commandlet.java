@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.cmd;
+package org.firstinspires.ftc.teamcode.commands;
 
 import com.acmerobotics.dashboard.config.Config;
 import com.pedropathing.follower.Follower;
@@ -12,8 +12,9 @@ import com.seattlesolvers.solverslib.command.WaitCommand;
 import com.seattlesolvers.solverslib.pedroCommand.FollowPathCommand;
 
 import org.firstinspires.ftc.teamcode.RobotConstants;
-import org.firstinspires.ftc.teamcode.robot.Ashwing;
+import org.firstinspires.ftc.teamcode.robot.pyrogen;
 import org.firstinspires.ftc.teamcode.subsystem.Intake;
+import org.firstinspires.ftc.teamcode.subsystem.Shooter;
 
 import java.util.function.BooleanSupplier;
 
@@ -22,8 +23,9 @@ Static class containing commonly used commands
  */
 @Config
 public class Commandlet {
-    private static final Ashwing robot = Ashwing.get();
+    private static final pyrogen robot = pyrogen.get();
     public static long TRANSFER_DELAY = 3000;
+    public static long SPINUP_DELAY = 500;
 
     public static Command If(Command toRunTrue, Command toRunFalse, BooleanSupplier b) {
         return new ConditionalCommand(toRunTrue, toRunFalse, b);
@@ -41,15 +43,13 @@ public class Commandlet {
         return run(() -> robot.intake.setMode(mode));
     }
 
-    public static void updateIntake(boolean discard, boolean slowIngest, boolean ingest,
-                                    boolean shooting) {
-        if (shooting) {
-            return;
-        }
+    public static Command kickerSet(Shooter.Mode mode) {
+        return run(() -> robot.shooter.setKicker(mode));
+    }
+
+    public static void updateIntake(boolean discard, boolean ingest) {
         if (discard) {
             robot.intake.setMode(Intake.Mode.DISCARD);
-        } else if (slowIngest) {
-            robot.intake.setMode(Intake.Mode.SLOW_INGEST);
         } else if (ingest) {
             robot.intake.setMode(Intake.Mode.INGEST);
         } else {
@@ -59,24 +59,17 @@ public class Commandlet {
 
     public static Command shootTeleOp() {
         return new SequentialCommandGroup(
-                new SetShooter(
-                        RobotConstants.ShooterTuning.TELEOP_NECTAR_VELOCITY_TICKS,
-                        RobotConstants.ShooterTuning.TELEOP_POLLEN_VELOCITY_TICKS),
-                run(() -> robot.intake.openLatch()),
-                waitFor((long) RobotConstants.IntakeTuning.INTAKE_LATCH_DELAY),
-                intakeSet(Intake.Mode.SLOW_INGEST),
-                startTransfer(),
+                run(() -> robot.shooter.setVelocity(RobotConstants.ShooterTuning.TELEOP_VELOCITY_TICKS)),
+                waitFor(SPINUP_DELAY),
+                kickerSet(Shooter.Mode.SHOOTING),
                 waitFor(TRANSFER_DELAY),
-                intakeSet(Intake.Mode.OFF),
+                kickerSet(Shooter.Mode.IDLE),
                 // turn off after doing everything
-                run(() -> Ashwing.get().shooter.setIdle()),
-                stopTransfer(),
-                waitFor(200),
-                run(() -> robot.intake.closeLatch())
+                run(() -> pyrogen.get().shooter.setIdle())
         );
     }
 
-
+    /*
     public static Command shoot(long transfer_delay) {
         return new SequentialCommandGroup(
                 new ParallelCommandGroup(
@@ -86,21 +79,22 @@ public class Commandlet {
                 ),
                 // run the intake
                 new ParallelCommandGroup(
-                    intakeSet(Intake.Mode.SLOW_INGEST),
-                    startTransfer(),
+                    intakeSet(Intake.Mode.INGEST),
                     waitFor(transfer_delay)
                 ),
                 // turn off after doing everything
-                run(() -> Ashwing.get().shooter.setIdle()),
-                stopTransfer(),
+                run(() -> Everybot.get().shooter.setIdle()),
                 intakeSet(Intake.Mode.OFF),
                 run(() -> robot.intake.closeLatch())
         );
     }
+     */
 
+    /*
     public static Command shootFar(long transfer_delay) {
         // TODO: use distance sensors to gauge success
         return new SequentialCommandGroup(
+                run(() -> RobotConstants.IntakeTuning.INGEST_MOTOR_SPEED = 0.8),
                 new ParallelCommandGroup(
                         // open the latch
                         waitFor((long) RobotConstants.IntakeTuning.INTAKE_LATCH_DELAY),
@@ -108,31 +102,17 @@ public class Commandlet {
                 ),
                 // run the intake
                 new ParallelCommandGroup(
-                        intakeSet(Intake.Mode.SLOW_INGEST),
-                        startTransfer(),
+                        intakeSet(Intake.Mode.INGEST),
                         waitFor(transfer_delay)
                 ),
                 // turn off after doing everything
-                run(() -> Ashwing.get().shooter.setIdle()),
-                stopTransfer(),
+                run(() -> Everybot.get().shooter.setIdle()),
                 intakeSet(Intake.Mode.OFF),
-                run(() -> robot.intake.closeLatch())
+                run(() -> robot.intake.closeLatch()),
+                run(() -> RobotConstants.IntakeTuning.INGEST_MOTOR_SPEED = 1)
         );
     }
-
-    private static Command startTransfer() {
-        return run(() -> {
-            robot.shooterLeftServo.set(1.0);
-            robot.shooterRightServo.set(1.0);
-        });
-    }
-
-    private static Command stopTransfer() {
-        return run(() -> {
-            robot.shooterLeftServo.set(0.0);
-            robot.shooterRightServo.set(0.0);
-        });
-    }
+     */
 
     public static Command fork(Command a, Command b) {
         return new ParallelCommandGroup(a, b);

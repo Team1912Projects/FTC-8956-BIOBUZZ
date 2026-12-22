@@ -1,24 +1,28 @@
 package org.firstinspires.ftc.teamcode.subsystem;
 
-import static org.firstinspires.ftc.teamcode.RobotConstants.Aiming.*;
+import static org.firstinspires.ftc.teamcode.RobotConstants.Aiming.BLUE_UPPER_HIVE_X;
+import static org.firstinspires.ftc.teamcode.RobotConstants.Aiming.BLUE_UPPER_HIVE_Y;
+import static org.firstinspires.ftc.teamcode.RobotConstants.Aiming.FIELD_MIDLINE;
+import static org.firstinspires.ftc.teamcode.RobotConstants.Aiming.TURRET_OFFSET;
 
 import com.acmerobotics.dashboard.config.Config;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.util.Range;
 import com.seattlesolvers.solverslib.command.Command;
 import com.seattlesolvers.solverslib.command.InstantCommand;
 import com.seattlesolvers.solverslib.command.SubsystemBase;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
-import org.firstinspires.ftc.teamcode.robot.Ashwing;
+import org.firstinspires.ftc.teamcode.robot.pyrogen;
 import org.firstinspires.ftc.teamcode.utilities.SubsystemLooptimeAverager;
 
 @Config
 public class MecanumDrive extends SubsystemBase {
     private final SubsystemLooptimeAverager averager = new SubsystemLooptimeAverager();
-    private Ashwing robot = Ashwing.get();
+    private pyrogen robot = pyrogen.get();
 
     /** Relocalize at the field origin using the existing heading-reset control. */
     public Command resetHeading() {
@@ -56,7 +60,7 @@ public class MecanumDrive extends SubsystemBase {
         follower.update();
         lastPose = follower.pose();
 
-        Pose target = selectHiveTarget(lastPose, Ashwing.alliance);
+        Pose target = selectHiveTarget(lastPose, pyrogen.alliance);
         double normalizedHeading = AngleUnit.normalizeRadians(lastPose.heading());
         Pose normalizedPose = new Pose(lastPose.x(), lastPose.y(), normalizedHeading);
         lastAimTarget = calculateAimTarget(normalizedPose, target, TURRET_OFFSET);
@@ -69,6 +73,14 @@ public class MecanumDrive extends SubsystemBase {
         robot.flightRecorder.addData("Robot heading (deg)", Math.toDegrees(normalizedHeading));
 
         averager.endMark();
+    }
+
+    public void autoAim() {
+        final double TURN_GAIN   =  0.1  ;   //  Turn Control "Gain".  e.g. Ramp up to 25% power at a 25 degree error. (0.25 / 25.0)
+        final double MAX_AUTO_TURN  = 0.3;   //  Clip the turn speed to this max value (adjust for your robot)
+        double headingError = robot.camera.getBearing();
+        double turn   = Range.clip(headingError * TURN_GAIN, -MAX_AUTO_TURN, MAX_AUTO_TURN) ;
+        setTeleOpDrive(0.,0.,turn);
     }
 
     public void setTeleOpDrive(double forward, double strafe, double rotation) {
@@ -90,12 +102,12 @@ public class MecanumDrive extends SubsystemBase {
         return follower.velocity().omega;
     }
 
-    public static Pose selectHiveTarget(Pose robotPose, Ashwing.Alliance alliance) {
+    public static Pose selectHiveTarget(Pose robotPose, pyrogen.Alliance alliance) {
         double x = BLUE_UPPER_HIVE_X;
         double y = robotPose.y() > FIELD_MIDLINE
                 ? BLUE_UPPER_HIVE_Y
                 : 2 * FIELD_MIDLINE - BLUE_UPPER_HIVE_Y;
-        if (alliance == Ashwing.Alliance.RED) {
+        if (alliance == pyrogen.Alliance.RED) {
             x = 2 * FIELD_MIDLINE - x;
         }
         return new Pose(x, y, 0.0);

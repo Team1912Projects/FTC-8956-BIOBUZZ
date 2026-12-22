@@ -8,9 +8,9 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.seattlesolvers.solverslib.command.CommandScheduler;
+import org.firstinspires.ftc.teamcode.robot.pyrogen;
 
 import org.firstinspires.ftc.teamcode.RobotConstants;
-import org.firstinspires.ftc.teamcode.robot.Ashwing;
 import org.firstinspires.ftc.teamcode.subsystem.Turret;
 
 /** Alternates between two turret targets using a timer. */
@@ -22,12 +22,12 @@ public class TurretTuningOpMode extends OpMode {
     // How often to flip
     public static double STEP_SECONDS = 1.5;
 
-    private Ashwing robot;
+    private pyrogen robot;
     private final ElapsedTime timer = new ElapsedTime();
 
     @Override
     public void init() {
-        robot = Ashwing.get().init(Ashwing.Mode.TELEOP, Pose.zero(), hardwareMap,
+        robot = pyrogen.get().init(pyrogen.Mode.TELEOP, Pose.zero(), hardwareMap,
                 new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry()), true);
         RobotConstants.TurretTuning.tuning = true;
         robot.flightRecorder.addLine("<b>Turret tuning</b>");
