@@ -15,6 +15,7 @@ import org.firstinspires.ftc.teamcode.subsystem.FlowerArm;
 import org.firstinspires.ftc.teamcode.subsystem.Intake;
 import org.firstinspires.ftc.teamcode.subsystem.Shooter;
 
+
 @Autonomous(name = "AutoTest", group = "Auto")
 public class RedAutoStart extends CommandOpMode {
     private pyrogen robot;
@@ -23,6 +24,7 @@ public class RedAutoStart extends CommandOpMode {
     @Override
     public void initialize() {
         super.reset();
+        pyrogen.alliance = pyrogen.Alliance.RED;
 
         AutoPoses paths = new AutoPoses();
         AutoPoses path = new AutoPoses();
